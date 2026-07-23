@@ -5,18 +5,22 @@
 // - Control de buffer real con RTCDataChannel.bufferedAmount.
 // - Recepción compatible con memoria y guardado directo en disco si el navegador lo permite.
 
+// No se indican host, puerto ni clave: PeerJS usa automáticamente su
+// PeerServer Cloud oficial. Esto evita configuraciones incompatibles con
+// cambios del servicio público.
 const PEER_CONFIG = {
-  host: '0.peerjs.com',
-  port: 443,
-  secure: true,
-  debug: 2,
+  debug: 3,
+  pingInterval: 5000,
   config: {
     iceServers: [
       { urls: 'stun:stun.l.google.com:19302' },
       { urls: 'stun:global.stun.twilio.com:3478' }
-    ]
+    ],
+    sdpSemantics: 'unified-plan'
   }
 };
+
+const PEER_OPEN_TIMEOUT = 15_000;
 
 // Para más estabilidad usa 256 KB. Si tu red es muy buena, puedes probar 512 * 1024.
 const CHUNK_SIZE = 256 * 1024; // 256 KB
@@ -35,6 +39,92 @@ let receiverReadyResolver = null;
 let sendStartTime = null;
 let receiveStartTime = null;
 let activeDownloadUrl = null;
+
+
+function describePeerError(error, role = 'Peer') {
+  const type = error?.type || error?.name || 'desconocido';
+  const rawMessage = error?.message;
+  const detail = rawMessage && rawMessage !== 'Error' ? ` Detalle: ${rawMessage}` : '';
+
+  const messages = {
+    network: 'No se pudo conectar al servidor de señalización. Revisa Internet, VPN, proxy, antivirus, bloqueadores o firewall.',
+    'server-error': 'El servidor de señalización no respondió correctamente. Intenta nuevamente o usa otra red.',
+    'socket-error': 'Falló la conexión WebSocket con el servidor de señalización.',
+    'socket-closed': 'El servidor cerró inesperadamente la conexión WebSocket.',
+    'peer-unavailable': 'El enlace o ID ya no está disponible. El emisor debe mantener esta página abierta y generar un enlace nuevo.',
+    'browser-incompatible': 'Este navegador no admite las funciones WebRTC necesarias.',
+    'ssl-unavailable': 'No fue posible establecer una conexión segura con el servidor PeerJS.',
+    'invalid-key': 'La configuración del servidor PeerJS contiene una clave inválida.',
+    'invalid-id': 'El identificador de la sala no es válido.',
+    'unavailable-id': 'El identificador generado ya está en uso. Vuelve a intentarlo.',
+    disconnected: 'La instancia PeerJS ya estaba desconectada.',
+    webrtc: 'Falló la negociación WebRTC. En algunas redes se necesita un servidor TURN.'
+  };
+
+  const explanation = messages[type] || 'PeerJS informó un error no clasificado.';
+  return `${role} [${type}]: ${explanation}${detail}`;
+}
+
+function createPeerClient(statusElement, roleLabel) {
+  if (typeof window.Peer !== 'function') {
+    throw new Error('La biblioteca PeerJS no pudo cargarse desde los CDN configurados.');
+  }
+
+  const instance = new Peer(undefined, PEER_CONFIG);
+  let opened = false;
+
+  const timeoutId = setTimeout(() => {
+    if (opened || instance.destroyed) return;
+
+    statusElement.textContent = `${roleLabel}: el servidor PeerJS está demorando demasiado. ` +
+      'Revisa si la red permite WebSockets HTTPS hacia 0.peerjs.com por el puerto 443.';
+  }, PEER_OPEN_TIMEOUT);
+
+  instance.on('open', () => {
+    opened = true;
+    clearTimeout(timeoutId);
+  });
+
+  instance.on('error', error => {
+    clearTimeout(timeoutId);
+    console.error(`${roleLabel}: error PeerJS completo`, {
+      type: error?.type,
+      name: error?.name,
+      message: error?.message,
+      error
+    });
+  });
+
+  instance.on('disconnected', () => {
+    console.warn(`${roleLabel}: desconectado del servidor de señalización.`);
+
+    if (!instance.destroyed) {
+      statusElement.textContent = `${roleLabel}: se perdió la señalización. Intentando reconectar...`;
+
+      setTimeout(() => {
+        try {
+          if (!instance.destroyed && instance.disconnected) instance.reconnect();
+        } catch (error) {
+          console.warn(`${roleLabel}: no se pudo reconectar`, error);
+        }
+      }, 1200);
+    }
+  });
+
+  return instance;
+}
+
+function showEnvironmentWarning() {
+  if (!navigator.onLine) {
+    sendStatus.textContent = 'Sin conexión a Internet. PeerJS necesita Internet para crear la sala.';
+    receiveStatus.textContent = 'Sin conexión a Internet. PeerJS necesita Internet para conectarse.';
+    return;
+  }
+
+  if (!window.isSecureContext && location.protocol !== 'http:' && location.hostname !== 'localhost') {
+    console.warn('La página no se está ejecutando en un contexto HTTPS seguro.');
+  }
+}
 
 // ---------- Utilidades ----------
 function formatBytes(bytes) {
@@ -275,6 +365,10 @@ if (urlParams.has('room')) {
   remoteIdInput.value = urlParams.get('room');
 }
 
+showEnvironmentWarning();
+window.addEventListener('online', showEnvironmentWarning);
+window.addEventListener('offline', showEnvironmentWarning);
+
 // ---------- Envío ----------
 fileInput.addEventListener('change', event => {
   selectedFile = event.target.files[0] || null;
@@ -302,7 +396,13 @@ createRoomBtn.addEventListener('click', () => {
   sendPercent.textContent = '0%';
   sendStatus.textContent = 'Creando sala de envío...';
 
-  peer = new Peer(undefined, PEER_CONFIG);
+  try {
+    peer = createPeerClient(sendStatus, 'Emisor');
+  } catch (error) {
+    sendStatus.textContent = error.message || String(error);
+    console.error(error);
+    return;
+  }
 
   peer.on('open', id => {
     console.log('Emisor: Peer abierto con ID', id);
@@ -355,7 +455,11 @@ createRoomBtn.addEventListener('click', () => {
 
   peer.on('error', error => {
     console.error('Emisor: Error en Peer:', error);
-    sendStatus.textContent = `Error PeerJS: ${error.message || error}`;
+    sendStatus.textContent = describePeerError(error, 'Emisor');
+    createRoomBtn.style.display = '';
+    createRoomBtn.disabled = !selectedFile;
+    fileInput.disabled = false;
+    document.querySelector('.file-label').style.pointerEvents = '';
   });
 });
 
@@ -466,7 +570,13 @@ connectBtn.addEventListener('click', () => {
   receiveStatus.textContent = 'Creando conexión...';
   clearStorageChoiceControls();
 
-  peer = new Peer(undefined, PEER_CONFIG);
+  try {
+    peer = createPeerClient(receiveStatus, 'Receptor');
+  } catch (error) {
+    receiveStatus.textContent = error.message || String(error);
+    console.error(error);
+    return;
+  }
 
   peer.on('open', id => {
     console.log('Receptor: Peer abierto con ID', id);
@@ -511,7 +621,9 @@ connectBtn.addEventListener('click', () => {
 
   peer.on('error', error => {
     console.error('Receptor: Error en Peer:', error);
-    receiveStatus.textContent = `Error PeerJS: ${error.message || error}`;
+    receiveStatus.textContent = describePeerError(error, 'Receptor');
+    connectBtn.disabled = false;
+    remoteIdInput.disabled = false;
     resetReceivingState({ abortWriter: true });
   });
 });
