@@ -1,56 +1,133 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="es">
 <head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Transferencia P2P de archivos grandes</title>
-  <link rel="stylesheet" href="style.css">
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light">
+  <title>Transferencia gratuita y resiliente</title>
+  <link rel="stylesheet" href="assets/style.css">
 </head>
 <body>
-  <div class="container">
-    <h1>📦 Transferencia de archivos P2P</h1>
-    <p class="subtitle">Sin límite de tamaño · Directo entre navegadores · Sin subir a servidores</p>
-
-    <!-- Panel de envío -->
-    <div id="senderPanel" class="panel">
-      <h2>📤 Enviar archivo</h2>
-      <label for="fileInput" class="file-label">Seleccionar archivo</label>
-      <input type="file" id="fileInput" hidden>
-      <div id="fileInfo" class="file-info"></div>
-      <button id="createRoomBtn" disabled>Generar enlace de envío</button>
-      <div id="roomInfo" class="room-info" style="display:none;">
-        <p>Comparte este ID con el receptor:</p>
-        <div class="id-box">
-          <span id="roomIdDisplay"></span>
-          <button id="copyBtn">📋 Copiar</button>
-        </div>
-        <p>O comparte este enlace:</p>
-        <a id="roomLink" href="#" target="_blank"></a>
+  <main class="app-shell">
+    <header class="hero">
+      <div>
+        <p class="eyebrow">TRANSFERENCIA AUTOMÁTICA SIN ALMACENAMIENTO</p>
+        <h1>Envía archivos con tres opciones gratuitas</h1>
+        <p class="subtitle">Primero intenta PeerJS, después WebRTC nativo y, si ambos fallan, utiliza un relay WebSocket de Cloudflare. El archivo nunca se guarda en Cloudflare.</p>
       </div>
-      <div id="sendProgress" class="progress" style="display:none;">
-        <div class="progress-bar">
-          <div id="sendBarFill" class="fill"></div>
-        </div>
-        <span id="sendPercent">0%</span>
-      </div>
-      <p id="sendStatus"></p>
-    </div>
+      <span id="apiBadge" class="badge badge-muted">API sin comprobar</span>
+    </header>
 
-    <!-- Panel de recepción -->
-    <div id="receiverPanel" class="panel">
-      <h2>📥 Recibir archivo</h2>
-      <input type="text" id="remoteIdInput" placeholder="Pega el ID o enlace del remitente">
-      <button id="connectBtn">Conectar</button>
-      <div id="receiveProgress" class="progress" style="display:none;">
-        <div class="progress-bar">
-          <div id="receiveBarFill" class="fill"></div>
+    <section id="senderPanel" class="panel">
+      <div class="panel-heading">
+        <div>
+          <p class="step-label">EMISOR</p>
+          <h2>Enviar archivo</h2>
         </div>
-        <span id="receivePercent">0%</span>
+        <button id="resetSenderBtn" class="button button-ghost hidden" type="button">Nueva transferencia</button>
       </div>
-      <p id="receiveStatus"></p>
-    </div>
-  </div>
 
-  <script src="peer-loader.js"></script>
+      <label class="file-picker" for="fileInput">
+        <span class="file-picker-icon">＋</span>
+        <span>
+          <strong>Seleccionar archivo</strong>
+          <small>El emisor y el receptor deben mantener sus páginas abiertas.</small>
+        </span>
+      </label>
+      <input id="fileInput" type="file" hidden>
+      <div id="fileInfo" class="file-info">Todavía no has seleccionado un archivo.</div>
+
+      <button id="createTransferBtn" class="button button-primary" type="button" disabled>Generar enlace de envío</button>
+
+      <div id="shareBox" class="share-box hidden">
+        <label for="shareLink">Enlace único de recepción</label>
+        <div class="copy-row">
+          <input id="shareLink" type="text" readonly>
+          <button id="copyLinkBtn" class="button button-success" type="button">Copiar</button>
+        </div>
+        <p>El enlace permanece igual aunque el sistema cambie automáticamente de estrategia.</p>
+      </div>
+
+      <div id="sendProgress" class="progress-card hidden">
+        <div class="progress-line">
+          <span id="sendProgressLabel">Preparando…</span>
+          <strong id="sendPercent">0%</strong>
+        </div>
+        <div class="progress-track"><div id="sendBar" class="progress-fill"></div></div>
+      </div>
+
+      <div class="status-card">
+        <div class="status-title-row">
+          <strong>Estado del envío</strong>
+          <span id="activeMethod" class="method-pill">Sin iniciar</span>
+        </div>
+        <p id="sendStatus">Selecciona un archivo para comenzar.</p>
+      </div>
+
+      <ol id="strategyTimeline" class="timeline">
+        <li data-method="peerjs" class="timeline-item">
+          <span class="timeline-dot"></span>
+          <div><strong>1. PeerJS</strong><small>Opción original: transferencia directa P2P.</small></div>
+          <span class="timeline-result">Pendiente</span>
+        </li>
+        <li data-method="native" class="timeline-item">
+          <span class="timeline-dot"></span>
+          <div><strong>2. WebRTC nativo</strong><small>Conexión directa con señalización propia en Cloudflare.</small></div>
+          <span class="timeline-result">Pendiente</span>
+        </li>
+        <li data-method="relay" class="timeline-item">
+          <span class="timeline-dot"></span>
+          <div><strong>3. Relay WebSocket</strong><small>Cloudflare reenvía los fragmentos en tiempo real, sin almacenarlos.</small></div>
+          <span class="timeline-result">Pendiente</span>
+        </li>
+      </ol>
+
+      <details class="log-details">
+        <summary>Ver errores y reintentos</summary>
+        <div id="eventLog" class="event-log" aria-live="polite"></div>
+      </details>
+    </section>
+
+    <section id="receiverPanel" class="panel">
+      <div class="panel-heading">
+        <div>
+          <p class="step-label">RECEPTOR</p>
+          <h2>Recibir archivo</h2>
+        </div>
+      </div>
+
+      <label for="sessionInput">Pega el enlace o código</label>
+      <div class="connect-row">
+        <input id="sessionInput" type="text" placeholder="https://…?session=…">
+        <button id="connectBtn" class="button button-primary" type="button">Conectar</button>
+      </div>
+
+      <div id="receiveProgress" class="progress-card hidden">
+        <div class="progress-line">
+          <span id="receiveProgressLabel">Esperando archivo…</span>
+          <strong id="receivePercent">0%</strong>
+        </div>
+        <div class="progress-track"><div id="receiveBar" class="progress-fill"></div></div>
+      </div>
+
+      <div class="status-card">
+        <div class="status-title-row">
+          <strong>Estado de recepción</strong>
+          <span id="receiverMethod" class="method-pill">Sin conectar</span>
+        </div>
+        <p id="receiveStatus">Abre un enlace de transferencia o pega el código.</p>
+      </div>
+
+      <div id="saveChoice" class="choice-box hidden"></div>
+    </section>
+
+    <footer>
+      <p>Los errores se muestran en pantalla. Cada opción se reintenta y, si no funciona, el sistema avanza automáticamente. Ningún archivo queda almacenado en Cloudflare.</p>
+    </footer>
+  </main>
+
+  <script src="config.js"></script>
+  <script src="assets/peer-loader.js"></script>
+  <script type="module" src="assets/js/app.js"></script>
 </body>
 </html>

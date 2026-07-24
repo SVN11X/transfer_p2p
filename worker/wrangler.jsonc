@@ -1,0 +1,24 @@
+{
+  "$schema": "./node_modules/wrangler/config-schema.json",
+  "name": "transferencia-gratuita-api",
+  "main": "src/index.js",
+  "compatibility_date": "2026-07-01",
+  "durable_objects": {
+    "bindings": [
+      {
+        "name": "SESSIONS",
+        "class_name": "TransferSession"
+      }
+    ]
+  },
+  "migrations": [
+    {
+      "tag": "v1",
+      "new_sqlite_classes": ["TransferSession"]
+    }
+  ],
+  "vars": {
+    "SESSION_TTL_HOURS": "4",
+    "ALLOWED_ORIGIN": "*"
+  }
+}
