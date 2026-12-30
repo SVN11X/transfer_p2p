@@ -1,0 +1,25 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 840 310" role="img" aria-labelledby="t">
+<title id="t">Primero se intenta una conexión directa con PeerJS, luego otra con WebRTC nativo y al final un relay de Cloudflare.</title>
+<rect width="840" height="310" rx="14" fill="#f8fafc"/>
+<text x="420" y="54" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="32" font-weight="700" fill="#0f172a" text-anchor="middle">¿Qué camino sigue el archivo?</text>
+<rect x="20" y="84" width="240" height="206" rx="14" fill="#ffedd5"/>
+<g transform="translate(140 154)" fill="none" stroke="#7c2d12" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"><circle cy="-32" r="10"/><circle cx="-36" cy="32" r="10"/><circle cy="32" r="10"/><circle cx="36" cy="32" r="10"/><path d="M0 -22 V22 M0 -6 Q-36 -6 -36 22 M0 -6 Q36 -6 36 22"/></g>
+<text x="140" y="236" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="28" font-weight="700" fill="#0f172a" text-anchor="middle">PeerJS</text>
+<text x="140" y="270" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="24" font-weight="400" fill="#334155" text-anchor="middle">conexión directa</text>
+<circle cx="50" cy="116" r="18" fill="#7c2d12"/>
+<text x="50" y="125" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="24" font-weight="700" fill="#ffffff" text-anchor="middle">1</text>
+<rect x="300" y="84" width="240" height="206" rx="14" fill="#ffedd5"/>
+<g transform="translate(420 154)" fill="none" stroke="#7c2d12" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"><path d="M-20 -42 H20 V-16 H-20 Z M-46 16 H-14 V42 H-46 Z M14 16 H46 V42 H14 Z M0 -16 V0 M-30 16 V0 H30 V16"/></g>
+<text x="420" y="236" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="28" font-weight="700" fill="#0f172a" text-anchor="middle">WebRTC</text>
+<text x="420" y="270" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="24" font-weight="400" fill="#334155" text-anchor="middle">directa, otra vía</text>
+<circle cx="330" cy="116" r="18" fill="#7c2d12"/>
+<text x="330" y="125" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="24" font-weight="700" fill="#ffffff" text-anchor="middle">2</text>
+<g fill="none" stroke="#475569" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"><path d="M267 187 L293 187 M283 177 L293 187 L283 197"/></g>
+<rect x="580" y="84" width="240" height="206" rx="14" fill="#fde68a"/>
+<g transform="translate(700 154)" fill="none" stroke="#b45309" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"><path d="M-24 28 Q-46 28 -46 8 Q-46 -10 -27 -12 Q-22 -36 3 -36 Q26 -36 30 -13 Q46 -10 46 8 Q46 28 26 28 Z"/></g>
+<text x="700" y="236" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="28" font-weight="700" fill="#0f172a" text-anchor="middle">Relay</text>
+<text x="700" y="270" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="24" font-weight="400" fill="#334155" text-anchor="middle">pasa por la nube</text>
+<circle cx="610" cy="116" r="18" fill="#b45309"/>
+<text x="610" y="125" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="24" font-weight="700" fill="#ffffff" text-anchor="middle">3</text>
+<g fill="none" stroke="#475569" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"><path d="M547 187 L573 187 M563 177 L573 187 L563 197"/></g>
+</svg>

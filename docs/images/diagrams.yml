@@ -1,0 +1,23 @@
+# The content of each image. The style and the icons live in SVN11X/standards. Never edit an SVG by hand.
+# From a clone of standards: python scripts/diagrams.py build --folder ../transfer_p2p/docs/images
+
+diagrams:
+  capture-page:
+    format: capture
+    file: page
+    date: 2026-12-30
+    title: {es: "¿Cómo se envía un archivo?", en: "How do you send a file?"}
+    alt:
+      es: "La página con el panel para elegir un archivo, generar el enlace de envío y ver el estado."
+      en: "The page with the panel to pick a file, create the sending link and see the status."
+
+  how-it-works:
+    format: steps
+    title: {es: "¿Qué camino sigue el archivo?", en: "Which way does the file go?"}
+    alt:
+      es: "Primero se intenta una conexión directa con PeerJS, luego otra con WebRTC nativo y al final un relay de Cloudflare."
+      en: "First a direct connection with PeerJS is tried, then one with native WebRTC and last a Cloudflare relay."
+    cards:
+      - {role: work, icon: share, es: ["PeerJS", "conexión directa"], en: ["PeerJS", "direct link"]}
+      - {role: work, icon: network, es: ["WebRTC", "directa, otra vía"], en: ["WebRTC", "direct, plan B"]}
+      - {role: highlight, icon: cloud, es: ["Relay", "pasa por la nube"], en: ["Relay", "through the cloud"]}
